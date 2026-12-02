@@ -1,35 +1,78 @@
-# Кросплатформні засоби програмування — Проєкт «Меню кафе» (Лабораторна робота № 6)
+# kzp-lab07 — Об'єктно-орієнтована обробка даних меню кафе (Варіант 5)
 
-**Виконав:** ст. гр. КІ-304 Бурда О. В. | **Варіант:** 5 (Меню кафе)
+Пакет `kzp_lab07` (версія `0.2.0`) реалізує об'єктно-орієнтовану модель предметної області **«Меню кафе»** у межах лабораторної роботи № 7 з дисципліни «Кросплатформне програмування». Проєкт переводить обробку табличних даних зі словникової моделі (ЛР № 6) на типізовану ієрархію класів із перевіркою інваріантів, поліморфізмом через `typing.Protocol`, незмінним підсумком `@dataclass(frozen=True)` та безпечним записом звіту через власний контекстний менеджер.
 
-Модульний Python-пакет `kzp_lab06` для зчитування CSV-даних меню кафе у кодуванні UTF-8, перетворення та валідації полів, аналізу за списками, множинами й словниками та генерації детермінованого текстового звіту.
+## Структура репозиторію
 
-## Структура проєкту
+```text
+kzp-python-Burda/
+├── .github/workflows/python-checks.yml  # CI: pytest, ruff, build wheel (Linux/Windows/macOS)
+├── data/input.csv                       # Контрольний набір даних меню кафе (6 позицій)
+├── reports/                             # Згенеровані текстові звіти
+├── src/kzp_lab07/
+│   ├── __init__.py                      # Публічний API пакета
+│   ├── errors.py                        # Спеціалізований виняток DataError
+│   ├── models.py                        # MenuItemProtocol, MenuItem, Dish, Drink, MenuSummary
+│   ├── loader.py                        # Завантаження CSV та фабрика об'єктів build_menu_item()
+│   ├── analysis.py                      # Поліморфна аналітика без перевірок isinstance
+│   ├── reporting.py                     # Власний контекстний менеджер ReportFileWriter і форматування
+│   └── cli.py                           # Інтерфейс командного рядка kzp-lab07
+├── tests/
+│   ├── test_models.py                   # Тести @property, підтипів, спеціальних методів і Protocol
+│   └── test_loader_and_cli.py           # Тести CSV-завантаження, ReportFileWriter і CLI
+├── pyproject.toml                       # Конфігурація пакета, точки входу CLI, pytest і ruff
+├── README.md                            # Інструкція зі встановлення та запуску
+└── REPORT.md                            # Повний звіт про виконання лабораторної роботи № 7
+```
 
-- `pyproject.toml` — метадані пакета `kzp-lab06`, точка входу CLI, залежності `pytest`, `ruff`, `build` та правила форматування/лінтингу.
-- `src/kzp_lab06/errors.py` — власний виняток `DataError(ValueError)` для помилок формату й валідації.
-- `src/kzp_lab06/loader.py` — читання CSV через `csv.DictReader` (`encoding="utf-8"`, `newline=""`), перевірка заголовка й перетворення числових полів із номером рядка у повідомленні.
-- `src/kzp_lab06/analysis.py` — відбір швидких страв (`minutes <= 20`), пошук унікальних категорій (`set`), обчислення середньої ціни за категоріями (`dict`), пошук найдешевшої й найдорожчої позицій та узагальнююча функція `summarize_menu` з типовим параметром, `*args` і `**kwargs`.
-- `src/kzp_lab06/reporting.py` — детерміноване форматування та запис звіту у UTF-8 через `with Path.open(...)`.
-- `src/kzp_lab06/cli.py` — інтерфейс командного рядка (`kzp-lab06` / `python -m kzp_lab06.cli`) із кодом завершення `0` при успіху та `2` при `DataError`.
-- `tests/` — модульні та інтеграційні тести `pytest` (`test_loader.py`, `test_analysis_and_cli.py`).
-- `data/input.csv` — контрольний набір даних варіанта 5 (6 записів, дублікати категорій, граничне значення `minutes=20`, назва з комою в лапках).
+## Встановлення та запуск
 
-## Швидкий старт і перевірка
+1. **Створення й активація віртуального середовища (Windows PowerShell):**
+   ```powershell
+   python -m venv .venv
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+2. **Встановлення пакета в режимі розробки з інструментами тестування та лінтингу:**
+   ```powershell
+   pip install -e ".[dev]"
+   ```
+
+3. **Запуск CLI-утиліти:**
+   ```powershell
+   kzp-lab07 data/input.csv reports/summary.txt
+   ```
+   Або через модуль Python із додатковим порогом часу швидких позицій:
+   ```powershell
+   python -m kzp_lab07.cli data/input.csv reports/summary.txt --max-minutes 15
+   ```
+
+## Перевірка якості коду та збірка пакета
 
 ```powershell
-# 1. Створення віртуального середовища та встановлення залежностей
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -e ".[dev]"
+pytest -v
+ruff check src tests
+ruff format --check src tests
+python -m build --wheel
+```
 
-# 2. Запуск тестів та перевірок якості коду
-.venv\Scripts\python.exe -m pytest -v
-.venv\Scripts\ruff.exe check
-.venv\Scripts\ruff.exe format --check
+## Приклад згенерованого звіту
 
-# 3. Запуск CLI для побудови звіту
-.venv\Scripts\python.exe -m kzp_lab06.cli data/input.csv reports/summary.txt
-
-# 4. Збірка wheel-пакета
-.venv\Scripts\python.exe -m build
+```text
+Звіт по меню кафе (Варіант 5)
+Записів у меню: 6
+Категорії (3): DESSERT, DISH, DRINK
+Швидкі позиції (<= 20 хв): 5
+- Борщ український, з пампушками [DISH]: 115.00 грн, 20 хв
+- Капучино [DRINK]: 55.00 грн, 5 хв
+- Лимонад домашній [DRINK]: 65.00 грн, 4 хв
+- Сирник львівський [DESSERT]: 85.00 грн, 10 хв
+- Вареники з вишнями [DISH]: 95.00 грн, 15 хв
+Середня ціна за категоріями:
+- DESSERT: 85.00 грн
+- DISH: 150.00 грн
+- DRINK: 60.00 грн
+Найдешевша страва: Капучино (55.00 грн)
+Найдорожча страва: Качка запечена з яблуками (240.00 грн)
 ```
